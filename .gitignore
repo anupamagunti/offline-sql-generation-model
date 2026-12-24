@@ -1,0 +1,10 @@
+.venv/
+.llmExploration/
+models/
+*.gguf
+__pycache__/
+.DS_Store
+spark-warehouse/
+metastore_db/
+derby.log
+catalog/lake/

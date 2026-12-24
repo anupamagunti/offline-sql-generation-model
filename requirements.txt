@@ -1,0 +1,8 @@
+# Laptop (Intel Mac, Python 3.11, Java 21). Do NOT add torch / transformers here.
+pyspark>=4.0,<4.1
+sqlglot>=25
+pandas>=2.0
+faker>=24
+streamlit>=1.35
+requests>=2.31
+huggingface_hub>=0.34

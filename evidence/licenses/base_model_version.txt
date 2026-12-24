@@ -1,0 +1,4 @@
+- Keep the generation prompt out of the `{% generation %}` markers (3793df2bdc0d284cd5e077f7ae99a9681c9e4335)
+
+#pin that exact version when downloading, so anyone can reproduce your setup:
+#$ hf download HuggingFaceTB/SmolLM3-3B --revision <the-hash> --local-dir models/SmolLM3-3B

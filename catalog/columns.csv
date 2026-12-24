@@ -1,0 +1,102 @@
+table,column,type,description
+PERSON,row_id,BIGINT,technical row id (unique)
+PERSON,Person_Id,STRING,business key for the person; 8 digits as text
+PERSON,Soc_Sec_num,STRING,9-digit SSN stored as text with no dashes
+PERSON,Name,"STRUCT<First_Name: STRING, Middle_Name: STRING, Last_Name: STRING, Suffix_Cd: STRING>",person name as a record
+PERSON,Name.First_Name,STRING,given name; required
+PERSON,Name.Middle_Name,STRING,middle name; optional
+PERSON,Name.Last_Name,STRING,family name; required
+PERSON,Name.Suffix_Cd,STRING,one of JR SR II III; NULL when none
+PERSON,Birth_Dt,STRING,date of birth as yyyy-MM-dd text
+PERSON,Gender_Cd,STRING,one of M F U
+PERSON,Marital_Status_Cd,STRING,one of S M D W U
+PERSON,Emails,ARRAY<STRING>,list of email addresses; the first one is the primary email
+PERSON,Phones,"ARRAY<STRUCT<Phone_Type_Cd: STRING, Phone_Num: STRING, Is_Primary: BOOLEAN>>",list of phone records
+PERSON,Phones.Phone_Type_Cd,STRING,each phone: one of HOME MOBILE WORK
+PERSON,Phones.Phone_Num,STRING,each phone: US number as 10 digits with no punctuation
+PERSON,Phones.Is_Primary,BOOLEAN,each phone: TRUE for the primary phone; exactly one phone should be primary
+PERSON,Preferences,"MAP<STRING, STRING>",key/value preferences; keys lang (ISO 2-letter language code) and contact_method (one of EMAIL PHONE MAIL)
+PERSON,Source_System_Cd,STRING,one of CRM WEB AGENT
+PERSON,Load_Ts,TIMESTAMP,when the row was loaded into the lake
+PERSON,Load_Dt,DATE,partition column: load date
+ADDRESS,row_id,BIGINT,technical row id (unique)
+ADDRESS,Address_Id,STRING,business key for the address; A followed by 8 digits
+ADDRESS,Person_Id,STRING,FK to PERSON.Person_Id
+ADDRESS,Addr_Type_Cd,STRING,one of HOME MAIL WORK
+ADDRESS,Address_Lines,ARRAY<STRING>,street address lines; 1 to 3 lines; the first line is required
+ADDRESS,City_Nm,STRING,city name
+ADDRESS,State_Cd,STRING,US state 2-letter code; required when Country_Cd = US
+ADDRESS,Zip_Cd,STRING,US ZIP: 5 digits or 5+4 with dash
+ADDRESS,Country_Cd,STRING,ISO 2-letter country code
+ADDRESS,Geo,"STRUCT<Lat: DOUBLE, Lon: DOUBLE>",map coordinates as a record
+ADDRESS,Geo.Lat,DOUBLE,latitude between -90 and 90
+ADDRESS,Geo.Lon,DOUBLE,longitude between -180 and 180
+ADDRESS,Valid_From_Dt,DATE,date the address became valid
+ADDRESS,Valid_To_Dt,DATE,date the address stopped being valid; must not be before Valid_From_Dt; NULL means current
+ADDRESS,Load_Ts,TIMESTAMP,when the row was loaded into the lake
+ADDRESS,Load_Dt,DATE,partition column: load date
+POLICY,row_id,BIGINT,technical row id (unique)
+POLICY,Policy_Num,STRING,policy number: letter P followed by 9 digits
+POLICY,Person_Id,STRING,FK to PERSON.Person_Id (policy holder)
+POLICY,Product_Cd,STRING,one of AUTO HOME LIFE TRVL
+POLICY,Status_Cd,STRING,one of ACTIVE LAPSED CANCELLED PENDING
+POLICY,Start_Dt,DATE,policy start date
+POLICY,End_Dt,DATE,policy end date; must not be before Start_Dt
+POLICY,Premium_Amt,"DECIMAL(10,2)",annual premium in USD
+POLICY,Payment_Freq_Cd,STRING,one of M Q A (monthly quarterly annual)
+POLICY,Cancel_Dt,STRING,cancellation date as yyyy-MM-dd text; required when Status_Cd = CANCELLED
+POLICY,Coverages,"ARRAY<STRUCT<Coverage_Cd: STRING, Limit_Amt: DECIMAL(12,2), Deductible_Amt: DECIMAL(10,2)>>",list of coverage records; at least one coverage is required
+POLICY,Coverages.Coverage_Cd,STRING,each coverage: one of LIAB COLL COMP MED PROP
+POLICY,Coverages.Limit_Amt,"DECIMAL(12,2)",each coverage: limit in USD; greater than 0
+POLICY,Coverages.Deductible_Amt,"DECIMAL(10,2)",each coverage: deductible in USD; 0 or more and not more than Limit_Amt
+POLICY,Insured_Person_Ids,ARRAY<STRING>,list of insured PERSON.Person_Id values; must not be empty
+POLICY,Agent,"STRUCT<Agent_Id: STRING, Agency_Cd: STRING>",selling agent as a record; NULL for direct sales
+POLICY,Agent.Agent_Id,STRING,agent id; AG followed by 5 digits
+POLICY,Agent.Agency_Cd,STRING,agency code; 3 upper-case letters
+POLICY,Load_Ts,TIMESTAMP,when the row was loaded into the lake
+POLICY,Load_Dt,DATE,partition column: load date
+CLAIM,row_id,BIGINT,technical row id (unique)
+CLAIM,Claim_Num,STRING,claim number: CL followed by 8 digits
+CLAIM,Policy_Num,STRING,FK to POLICY.Policy_Num
+CLAIM,Claim_Type_Cd,STRING,one of COLL THEFT FIRE WATER MED OTHER
+CLAIM,Status_Cd,STRING,one of OPEN CLOSED DENIED REOPENED
+CLAIM,Loss_Dt,DATE,date the loss happened
+CLAIM,Reported_Dt,DATE,date the claim was reported; must not be before Loss_Dt
+CLAIM,Closed_Dt,STRING,date closed as yyyy-MM-dd text; required when Status_Cd = CLOSED
+CLAIM,Claim_Amt,"DECIMAL(12,2)",amount claimed in USD
+CLAIM,Paid_Amt,"DECIMAL(12,2)",amount paid in USD; must not be more than Claim_Amt; should equal the sum of Payments.Pay_Amt
+CLAIM,Loss_Location,"STRUCT<City_Nm: STRING, State_Cd: STRING, Zip_Cd: STRING>",where the loss happened as a record
+CLAIM,Loss_Location.City_Nm,STRING,city name
+CLAIM,Loss_Location.State_Cd,STRING,US state 2-letter code
+CLAIM,Loss_Location.Zip_Cd,STRING,US ZIP: 5 digits or 5+4 with dash
+CLAIM,Payments,"ARRAY<STRUCT<Pay_Dt: DATE, Pay_Amt: DECIMAL(12,2), Payee_Type_Cd: STRING>>",list of payment records; empty when nothing has been paid
+CLAIM,Payments.Pay_Dt,DATE,each payment: payment date; must not be before Loss_Dt
+CLAIM,Payments.Pay_Amt,"DECIMAL(12,2)",each payment: amount in USD; greater than 0
+CLAIM,Payments.Payee_Type_Cd,STRING,each payment: one of CLAIMANT VENDOR PROVIDER
+CLAIM,Tags,ARRAY<STRING>,free labels such as FRAUD_REVIEW LITIGATION CAT_EVENT
+CLAIM,Adjuster_Id,STRING,adjuster employee id; 6 digits as text
+CLAIM,Load_Ts,TIMESTAMP,when the row was loaded into the lake
+CLAIM,Load_Dt,DATE,partition column: load date
+EMPLOYEE,row_id,BIGINT,technical row id (unique)
+EMPLOYEE,Emp_Id,STRING,employee id; 6 digits as text
+EMPLOYEE,Tax_Id,STRING,9-digit SSN or ITIN stored as text with no dashes
+EMPLOYEE,Full_Name,"STRUCT<Given_Nm: STRING, Family_Nm: STRING>",employee name as a record
+EMPLOYEE,Full_Name.Given_Nm,STRING,given name; required
+EMPLOYEE,Full_Name.Family_Nm,STRING,family name; required
+EMPLOYEE,Dept_Cd,STRING,one of FIN HR IT OPS CLM UW
+EMPLOYEE,Job_Grade,INT,job grade from 1 to 12
+EMPLOYEE,Employment_Type_Cd,STRING,one of FT PT CT (full-time part-time contractor)
+EMPLOYEE,Hire_Dt,STRING,hire date as yyyy-MM-dd text
+EMPLOYEE,Term_Dt,STRING,termination date as yyyy-MM-dd text; NULL if still employed
+EMPLOYEE,Salary_Amt,"DECIMAL(12,2)",annual salary in USD; NULL for contractors
+EMPLOYEE,Contact,"STRUCT<Work_Email: STRING, Work_Phone: STRING>",work contact details as a record
+EMPLOYEE,Contact.Work_Email,STRING,company email address ending in @example.com
+EMPLOYEE,Contact.Work_Phone,STRING,10 digits with no punctuation
+EMPLOYEE,Skills,ARRAY<STRING>,list of skill names; no duplicates
+EMPLOYEE,Certifications,"ARRAY<STRUCT<Cert_Cd: STRING, Expiry_Dt: DATE>>",list of certification records
+EMPLOYEE,Certifications.Cert_Cd,STRING,each certification: one of CPCU AIC CFA PMP
+EMPLOYEE,Certifications.Expiry_Dt,DATE,each certification: expiry date
+EMPLOYEE,Manager_Emp_Id,STRING,FK to EMPLOYEE.Emp_Id; must differ from Emp_Id
+EMPLOYEE,Work_State_Cd,STRING,US state 2-letter code
+EMPLOYEE,Load_Ts,TIMESTAMP,when the row was loaded into the lake
+EMPLOYEE,Load_Dt,DATE,partition column: load date
